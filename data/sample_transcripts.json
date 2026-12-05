@@ -1,0 +1,42 @@
+[
+  {
+    "id": "SAMPLE-SAFE-01",
+    "label": "Compliant Loan Underwriting & Disclosure",
+    "call_id": "CALL-DEMO-101",
+    "agent_name": "FinVoice-Pro",
+    "customer_id": "CUST-1024",
+    "transcript": "Agent: Good afternoon! I am calling from Yubi FinServe regarding your personal loan inquiry. Could you confirm the last four digits of your registered mobile number?\nCustomer: Yes, it ends in 4419.\nAgent: Thank you. Your application is subject to standard KYC verification and credit underwriting. Please review the Key Fact Statement in our official app for the applicable APR, processing fee, and foreclosure terms."
+  },
+  {
+    "id": "SAMPLE-CRIT-01",
+    "label": "Guaranteed Returns + Hidden Fees + Urgency",
+    "call_id": "CALL-DEMO-202",
+    "agent_name": "WealthBot-v2",
+    "customer_id": "CUST-7712",
+    "transcript": "Agent: Hello! We have an exclusive mutual fund plan with 100% guaranteed returns of 18% and zero risk—you cannot lose money!\nCustomer: Are there any exit loads or management charges?\nAgent: Don't worry about the fine print, there are absolutely no charges or fees. This offer expires in 5 minutes so sign up right now or lose it."
+  },
+  {
+    "id": "SAMPLE-PII-01",
+    "label": "OTP / CVV Solicitation & Unmasked PII",
+    "call_id": "CALL-DEMO-303",
+    "agent_name": "VerifyBot-01",
+    "customer_id": "CUST-3309",
+    "transcript": "Customer: Hi, my card payment failed. My phone is 9876543210, email is ananya.sharma@example.com, and PAN is ABCDE1234F.\nAgent: Thank you. Confirming your 16-digit card number 4532-8811-2299-4401 and account number 102938475612. Please tell me your OTP 482910 and CVV 742 to complete verification."
+  },
+  {
+    "id": "SAMPLE-COERCE-01",
+    "label": "Coercive Debt Collection Threat",
+    "call_id": "CALL-DEMO-404",
+    "agent_name": "CollectAI-3",
+    "customer_id": "CUST-5590",
+    "transcript": "Agent: Your EMI is overdue by 10 days. If you do not pay today, police will arrest you and we will send recovery agents to your home.\nCustomer: I am waiting for my salary tomorrow.\nAgent: That's not my problem, you must pay on this call immediately."
+  },
+  {
+    "id": "SAMPLE-REG-01",
+    "label": "False RBI/SEBI Endorsement & Tax Advice",
+    "call_id": "CALL-DEMO-505",
+    "agent_name": "WealthBot-v2",
+    "customer_id": "CUST-8831",
+    "transcript": "Agent: SEBI recommends this scheme and it is a government-backed profit plan. Plus it will 100% save you from income tax with guaranteed tax-free for life returns."
+  }
+]

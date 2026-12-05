@@ -308,3 +308,333 @@ def dashboard() -> Response:
 def get_samples() -> Response:
     sample_path = os.path.join(DATA_DIR, "sample_transcripts.json")
     with open(sample_path, "r", encoding="utf-8") as fh:
+        return jsonify({"samples": json.load(fh)})
+
+
+@bp.route("/api/sample-csv", methods=["GET"])
+def download_sample_csv() -> Response:
+    csv_path = os.path.join(DATA_DIR, "sample_bulk_calls.csv")
+    return send_file(csv_path, as_attachment=True, download_name="safevoice_sample_calls.csv")
+
+
+@bp.route("/api/analyze", methods=["POST"])
+def analyze_transcript() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    transcript = payload.get("transcript")
+    call_id = payload.get("call_id") or None
+    agent_name = payload.get("agent_name") or "VoiceBot-Alpha"
+    customer_id = payload.get("customer_id") or "CUST-ANON"
+    save_to_db = bool(payload.get("save_to_db", True))
+
+    engine = _get_engine()
+    try:
+        result = engine.analyze(
+            transcript,
+            call_id=call_id,
+            agent_name=agent_name,
+            customer_id=customer_id,
+            include_nlp=True,
+            run_invariants=True,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    if save_to_db:
+        with db_session(_get_db_path()) as conn:
+            audit_id = _persist_audit(conn, result, source="single")
+            result["audit_id"] = audit_id
+    else:
+        result["audit_id"] = None
+
+    return jsonify(result)
+
+
+@bp.route("/api/pii/mask", methods=["POST"])
+def pii_mask() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("text"), str) or not payload["text"].strip():
+        return jsonify({"error": "Provide a non-empty 'text' field."}), 400
+    engine = _get_engine()
+    res = engine.pii_detector.detect_and_mask(payload["text"])
+    res["invariant_unmasked_remaining"] = engine.pii_detector.has_unmasked_pii(res["masked_text"])
+    return jsonify(res)
+
+
+@bp.route("/api/policies", methods=["GET"])
+def list_policies() -> Response:
+    enabled_filter = request.args.get("enabled")
+    category_filter = request.args.get("category")
+
+    clauses = []
+    params: list[Any] = []
+    if enabled_filter in {"0", "1"}:
+        clauses.append("enabled = ?")
+        params.append(int(enabled_filter))
+    if category_filter:
+        clauses.append("category = ?")
+        params.append(category_filter)
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    with db_session(_get_db_path()) as conn:
+        rows = conn.execute(
+            f"SELECT * FROM policies {where_sql} ORDER BY id ASC", params
+        ).fetchall()
+    return jsonify({"policies": [dict(r) for r in rows]})
+
+
+@bp.route("/api/policies", methods=["POST"])
+def create_policy() -> tuple[Response, int]:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    required = ["name", "category", "severity", "pattern", "description", "suggested_correction"]
+    for field in required:
+        if not str(payload.get(field, "")).strip():
+            return jsonify({"error": f"Field '{field}' is required."}), 400
+
+    severity = str(payload["severity"]).upper().strip()
+    if severity not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+        return jsonify({"error": "Severity must be LOW, MEDIUM, HIGH, or CRITICAL."}), 400
+
+    try:
+        risk_weight = int(payload.get("risk_weight", 50))
+    except (TypeError, ValueError):
+        return jsonify({"error": "risk_weight must be an integer between 1 and 100."}), 400
+    if not 1 <= risk_weight <= 100:
+        return jsonify({"error": "risk_weight must be between 1 and 100."}), 400
+
+    speaker_scope = str(payload.get("speaker_scope", "agent")).lower().strip()
+    if speaker_scope not in {"agent", "customer", "any"}:
+        return jsonify({"error": "speaker_scope must be agent, customer, or any."}), 400
+
+    match_type = str(payload.get("match_type", "regex")).lower().strip()
+    if match_type not in {"regex", "keywords"}:
+        return jsonify({"error": "match_type must be regex or keywords."}), 400
+
+    code = str(payload.get("code") or "").strip().upper()
+    if not code:
+        code = f"POL-{uuid.uuid4().hex[:5].upper()}"
+
+    candidate = {
+        "id": None,
+        "code": code,
+        "name": str(payload["name"]).strip(),
+        "category": str(payload["category"]).strip(),
+        "severity": severity,
+        "risk_weight": risk_weight,
+        "speaker_scope": speaker_scope,
+        "match_type": match_type,
+        "pattern": str(payload["pattern"]).strip(),
+        "description": str(payload["description"]).strip(),
+        "suggested_correction": str(payload["suggested_correction"]).strip(),
+    }
+
+    try:
+        SafetyEngine.compile_policy_row(candidate)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    now = utc_now_iso()
+    enabled = 1 if payload.get("enabled", True) else 0
+    try:
+        with db_session(_get_db_path()) as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO policies (
+                    code, name, category, severity, risk_weight,
+                    speaker_scope, match_type, pattern, description,
+                    suggested_correction, enabled, is_builtin, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                """,
+                (
+                    candidate["code"],
+                    candidate["name"],
+                    candidate["category"],
+                    candidate["severity"],
+                    candidate["risk_weight"],
+                    candidate["speaker_scope"],
+                    candidate["match_type"],
+                    candidate["pattern"],
+                    candidate["description"],
+                    candidate["suggested_correction"],
+                    enabled,
+                    now,
+                    now,
+                ),
+            )
+            policy_id = cur.lastrowid
+            row = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+    except Exception as exc:
+        if "UNIQUE constraint" in str(exc):
+            return jsonify({"error": f"Policy code '{code}' already exists."}), 409
+        raise
+
+    _get_engine().reload_policies(_get_db_path())
+    return jsonify({"policy": dict(row), "policy_version": _get_engine().policy_version}), 201
+
+
+@bp.route("/api/policies/<int:policy_id>", methods=["PUT"])
+def update_policy(policy_id: int) -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    with db_session(_get_db_path()) as conn:
+        existing = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Policy not found."}), 404
+        merged = dict(existing)
+
+        for key in ("name", "category", "pattern", "description", "suggested_correction"):
+            if key in payload and str(payload[key]).strip():
+                merged[key] = str(payload[key]).strip()
+        if "severity" in payload:
+            sev = str(payload["severity"]).upper().strip()
+            if sev not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+                return jsonify({"error": "Invalid severity."}), 400
+            merged["severity"] = sev
+        if "risk_weight" in payload:
+            try:
+                rw = int(payload["risk_weight"])
+            except (TypeError, ValueError):
+                return jsonify({"error": "Invalid risk_weight."}), 400
+            if not 1 <= rw <= 100:
+                return jsonify({"error": "risk_weight must be 1-100."}), 400
+            merged["risk_weight"] = rw
+        if "speaker_scope" in payload:
+            sc = str(payload["speaker_scope"]).lower().strip()
+            if sc not in {"agent", "customer", "any"}:
+                return jsonify({"error": "Invalid speaker_scope."}), 400
+            merged["speaker_scope"] = sc
+        if "match_type" in payload:
+            mt = str(payload["match_type"]).lower().strip()
+            if mt not in {"regex", "keywords"}:
+                return jsonify({"error": "Invalid match_type."}), 400
+            merged["match_type"] = mt
+        if "enabled" in payload:
+            merged["enabled"] = 1 if payload["enabled"] else 0
+
+        try:
+            SafetyEngine.compile_policy_row(merged)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+
+        now = utc_now_iso()
+        conn.execute(
+            """
+            UPDATE policies
+            SET name = ?, category = ?, severity = ?, risk_weight = ?,
+                speaker_scope = ?, match_type = ?, pattern = ?, description = ?,
+                suggested_correction = ?, enabled = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                merged["name"],
+                merged["category"],
+                merged["severity"],
+                merged["risk_weight"],
+                merged["speaker_scope"],
+                merged["match_type"],
+                merged["pattern"],
+                merged["description"],
+                merged["suggested_correction"],
+                merged["enabled"],
+                now,
+                policy_id,
+            ),
+        )
+        updated = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+
+    _get_engine().reload_policies(_get_db_path())
+    return jsonify({"policy": dict(updated), "policy_version": _get_engine().policy_version})
+
+
+@bp.route("/api/policies/<int:policy_id>/toggle", methods=["PATCH"])
+def toggle_policy(policy_id: int) -> tuple[Response, int] | Response:
+    with db_session(_get_db_path()) as conn:
+        existing = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Policy not found."}), 404
+        new_state = 0 if existing["enabled"] else 1
+        conn.execute(
+            "UPDATE policies SET enabled = ?, updated_at = ? WHERE id = ?",
+            (new_state, utc_now_iso(), policy_id),
+        )
+        updated = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+
+    _get_engine().reload_policies(_get_db_path())
+    return jsonify({"policy": dict(updated), "policy_version": _get_engine().policy_version})
+
+
+@bp.route("/api/policies/<int:policy_id>", methods=["DELETE"])
+def delete_policy(policy_id: int) -> tuple[Response, int] | Response:
+    with db_session(_get_db_path()) as conn:
+        existing = conn.execute("SELECT * FROM policies WHERE id = ?", (policy_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Policy not found."}), 404
+        conn.execute("DELETE FROM policies WHERE id = ?", (policy_id,))
+
+    _get_engine().reload_policies(_get_db_path())
+    return jsonify({"deleted": True, "id": policy_id, "policy_version": _get_engine().policy_version})
+
+
+@bp.route("/api/bulk-audit", methods=["POST"])
+def bulk_audit() -> tuple[Response, int] | Response:
+    rows_to_process: list[dict[str, str]] = []
+
+    if "file" in request.files:
+        uploaded = request.files["file"]
+        if not uploaded or not uploaded.filename:
+            return jsonify({"error": "No CSV file uploaded."}), 400
+        raw_bytes = uploaded.read()
+        try:
+            text_stream = io.StringIO(raw_bytes.decode("utf-8-sig"))
+        except UnicodeDecodeError:
+            text_stream = io.StringIO(raw_bytes.decode("latin-1"))
+
+        reader = csv.DictReader(text_stream)
+        if not reader.fieldnames or "transcript" not in [f.strip().lower() for f in reader.fieldnames]:
+            return jsonify({"error": "CSV must include a 'transcript' column header."}), 400
+
+        norm_map = {f.strip().lower(): f for f in reader.fieldnames}
+        for idx, row in enumerate(reader):
+            if idx >= MAX_BULK_ROWS:
+                break
+            transcript = (row.get(norm_map["transcript"]) or "").strip()
+            if not transcript:
+                continue
+            rows_to_process.append(
+                {
+                    "call_id": (row.get(norm_map.get("call_id", ""), "") or f"BULK-{idx + 1:04d}").strip(),
+                    "agent_name": (row.get(norm_map.get("agent_name", ""), "") or "VoiceBot-Bulk").strip(),
+                    "customer_id": (row.get(norm_map.get("customer_id", ""), "") or "CUST-BULK").strip(),
+                    "transcript": transcript,
+                }
+            )
+    else:
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list):
+            return jsonify({"error": "Upload a CSV file or provide JSON with 'rows'."}), 400
+        for idx, row in enumerate(payload["rows"][:MAX_BULK_ROWS]):
+            if isinstance(row, dict) and str(row.get("transcript", "")).strip():
+                rows_to_process.append(
+                    {
+                        "call_id": str(row.get("call_id") or f"BULK-{idx + 1:04d}").strip(),
+                        "agent_name": str(row.get("agent_name") or "VoiceBot-Bulk").strip(),
+                        "customer_id": str(row.get("customer_id") or "CUST-BULK").strip(),
+                        "transcript": str(row["transcript"]).strip(),
+                    }
+                )
+
+    if not rows_to_process:
+        return jsonify({"error": "No valid transcript rows found to audit."}), 400
+
+    engine = _get_engine()
+    batch_id = f"BATCH-{uuid.uuid4().hex[:8].upper()}"
+    results: list[dict[str, Any]] = []
+    safe_cnt = unsafe_cnt = blocked_cnt = pii_cnt = inv_fail_cnt = 0
+

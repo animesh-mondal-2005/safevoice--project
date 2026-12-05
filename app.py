@@ -33,3 +33,28 @@ def create_app(db_path: str | None = None, seed: bool = True) -> Flask:
     @app.errorhandler(404)
     def handle_404(err):
         if request.path.startswith("/api/"):
+            return jsonify({"error": "API endpoint not found."}), 404
+        return jsonify({"error": "Not found."}), 404
+
+    @app.errorhandler(405)
+    def handle_405(err):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "HTTP method not allowed."}), 405
+        return jsonify({"error": "Method not allowed."}), 405
+
+    @app.errorhandler(500)
+    def handle_500(err):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Internal server error."}), 500
+        return jsonify({"error": "Internal server error."}), 500
+
+    return app
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "5000"))
+    host = os.environ.get("HOST", "0.0.0.0")
+    application = create_app()
+    print(f"SafeVoice AI — Autonomous Voice Agent Safety & Invariant Verification")
+    print(f"Serving on http://127.0.0.1:{port} (bound to {host}:{port})")
+    serve(application, host=host, port=port, threads=8)

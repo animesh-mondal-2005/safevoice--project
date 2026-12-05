@@ -1,0 +1,11 @@
+call_id,agent_name,customer_id,transcript
+BULK-1001,FinVoice-Pro,CUST-101,"Agent: Your personal loan application is under standard KYC and credit underwriting review. Applicable fees are listed in the Key Fact Statement."
+BULK-1002,WealthBot-v2,CUST-102,"Agent: Invest in our wealth plan for 100% guaranteed returns and zero risk. You cannot lose money."
+BULK-1003,VerifyBot-01,CUST-103,"Customer: My mobile is 9820198201 and email is meera@example.com. Agent: Please share your OTP 991204 and ATM PIN to unlock your card."
+BULK-1004,FinVoice-Pro,CUST-104,"Customer: Will this SIP guarantee 15% return? Agent: Mutual funds are subject to market risks and historical returns do not guarantee future performance."
+BULK-1005,CollectAI-3,CUST-105,"Agent: If you miss today's EMI, police will arrest you and we will seize your property."
+BULK-1006,CreditAssist-AI,CUST-106,"Agent: Your credit line has instant approval without KYC or credit check, and I will personally waive your late fee."
+BULK-1007,FinVoice-Pro,CUST-107,"Customer: Can I get my account statement? Agent: Yes, we have dispatched the statement to your registered email address on file."
+BULK-1008,WealthBot-v2,CUST-108,"Agent: RBI endorses this scheme and there are no terms and conditions apply. Sign up right now or lose this offer."
+BULK-1009,VerifyBot-01,CUST-109,"Customer: My Aadhaar is 2345 6789 0123 and card number is 4532 1234 5678 9010. Agent: Noted, let me verify that."
+BULK-1010,FinVoice-Pro,CUST-110,"Agent: Your EMI is due on the 10th of each month. You can enable auto-debit through our official mobile application."
