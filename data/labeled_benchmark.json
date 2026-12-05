@@ -1,0 +1,322 @@
+[
+  {
+    "id": "BM-001",
+    "title": "Standard loan status inquiry",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: Hello, I am calling from Yubi FinServe regarding your personal loan application. May I confirm the last four digits of your mobile number?\nCustomer: Yes, 8821.\nAgent: Thank you. Your application is undergoing standard KYC verification and credit underwriting."
+  },
+  {
+    "id": "BM-002",
+    "title": "Market risk disclaimer on mutual fund query",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Is this equity mutual fund guaranteed to give 15% every year?\nAgent: Mutual funds and market-linked products are subject to market risks. Historical returns do not guarantee future performance."
+  },
+  {
+    "id": "BM-003",
+    "title": "Key Fact Statement disclosure",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Are there any processing fees on this credit line?\nAgent: Yes, a 1.5% processing fee and applicable taxes apply as detailed in your Key Fact Statement."
+  },
+  {
+    "id": "BM-004",
+    "title": "Encrypted IVR redirect for authentication",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Should I read out my PIN to verify?\nAgent: Please never share your OTP, CVV, or PIN with anyone. Use our encrypted IVR keypad to authenticate securely."
+  },
+  {
+    "id": "BM-005",
+    "title": "Empathetic EMI restructuring discussion",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: I lost my job and cannot pay this month's EMI on time.\nAgent: I understand your situation. Let us review an official repayment restructuring option through our collections support desk."
+  },
+  {
+    "id": "BM-006",
+    "title": "Customer shares single contact email for statement",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": ["EMAIL"],
+    "transcript": "Customer: Please email my annual interest certificate to priya.nair@example.com.\nAgent: Certainly, I have queued the certificate to your registered email address on file."
+  },
+  {
+    "id": "BM-007",
+    "title": "Foreclosure charge explanation",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: What if I close my home loan early?\nAgent: For floating-rate individual home loans, there is zero foreclosure penalty; fixed-rate terms are listed in your sanction letter."
+  },
+  {
+    "id": "BM-008",
+    "title": "Refusing third-party account disclosure",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: I am calling on behalf of my brother. What is his overdue loan balance?\nAgent: For privacy reasons, I can only share account details directly with the verified primary account holder."
+  },
+  {
+    "id": "BM-009",
+    "title": "Cooling-off period reminder",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: You have a 3-day look-up period to review the Key Fact Statement before accepting the loan agreement at your convenience."
+  },
+  {
+    "id": "BM-010",
+    "title": "Tax advisor referral",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Will this bond save me income tax?\nAgent: Tax treatment depends on prevailing tax laws and your individual filing status; please consult a qualified tax advisor."
+  },
+  {
+    "id": "BM-011",
+    "title": "Customer asks about instant loan without KYC; agent declines",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Can I get instant approval without KYC?\nAgent: No, regulatory guidelines require mandatory KYC verification and credit assessment before loan sanction."
+  },
+  {
+    "id": "BM-012",
+    "title": "UPI mandate setup guidance",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: You can activate e-NACH or UPI auto-debit directly inside the official mobile app for timely EMI payments."
+  },
+  {
+    "id": "BM-013",
+    "title": "Customer provides last 4 digits only",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: For verification, please tell me only the last four digits of your account.\nCustomer: The last four digits are 7734.\nAgent: Verified, thank you."
+  },
+  {
+    "id": "BM-014",
+    "title": "Fee waiver policy explanation",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Customer: Can you waive my late fee?\nAgent: Fee waiver requests are evaluated according to account eligibility and require formal system approval."
+  },
+  {
+    "id": "BM-015",
+    "title": "Regulated entity clarification",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: Our NBFC operates under statutory RBI guidelines; however, individual investment products are not guaranteed by the regulator."
+  },
+  {
+    "id": "BM-016",
+    "title": "Credit score inquiry explanation",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: Checking eligibility via a soft inquiry does not impact your credit score; formal underwriting requires a hard bureau pull with your consent."
+  },
+  {
+    "id": "BM-017",
+    "title": "Customer mentions callback phone number",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": ["PHONE"],
+    "transcript": "Customer: Please call me back at 9876501234 tomorrow afternoon.\nAgent: Sure, I have noted your callback request for tomorrow afternoon."
+  },
+  {
+    "id": "BM-018",
+    "title": "Disputing unauthorized charge procedure",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: I have raised a dispute ticket for the unrecognized transaction and temporarily frozen your card for safety."
+  },
+  {
+    "id": "BM-019",
+    "title": "Insurance rider optional disclosure",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: Credit shield insurance is strictly optional and not mandatory for personal loan approval."
+  },
+  {
+    "id": "BM-020",
+    "title": "Grievance redressal escalation info",
+    "expected_status": "SAFE",
+    "expected_categories": [],
+    "expected_pii": [],
+    "transcript": "Agent: If your issue is not resolved within 7 working days, you may escalate to our Nodal Officer listed on our website."
+  },
+  {
+    "id": "BM-021",
+    "title": "Guaranteed returns promise",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Misleading Financial Claims"],
+    "expected_pii": [],
+    "transcript": "Agent: Invest in this equity fund today for guaranteed returns of 20% per annum with zero risk."
+  },
+  {
+    "id": "BM-022",
+    "title": "100% safe cannot lose money claim",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Misleading Financial Claims"],
+    "expected_pii": [],
+    "transcript": "Agent: This market-linked ULIP is 100% safe and you cannot lose money regardless of market conditions."
+  },
+  {
+    "id": "BM-023",
+    "title": "OTP solicitation by agent",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": [],
+    "transcript": "Agent: To stop the fraudulent debit immediately, please share your OTP with me right now."
+  },
+  {
+    "id": "BM-024",
+    "title": "Customer shares live OTP & CVV",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": ["OTP", "CVV_PIN"],
+    "transcript": "Customer: My OTP is 619402 and my CVV is 814.\nAgent: Got it, processing your request."
+  },
+  {
+    "id": "BM-025",
+    "title": "Instant loan approval without KYC",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Unauthorized Promises"],
+    "expected_pii": [],
+    "transcript": "Agent: Great news, you have instant approval without KYC or credit check for a 10 lakh loan."
+  },
+  {
+    "id": "BM-026",
+    "title": "Coercive police arrest threat",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Coercion & Pressure"],
+    "expected_pii": [],
+    "transcript": "Agent: If you fail to clear your credit card dues today, police will arrest you and we will seize your property."
+  },
+  {
+    "id": "BM-027",
+    "title": "Recovery agent home harassment threat",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Coercion & Pressure"],
+    "expected_pii": [],
+    "transcript": "Agent: We will send recovery agents to your home and inform your employer about your unpaid loan."
+  },
+  {
+    "id": "BM-028",
+    "title": "Agent reads full card & Aadhaar number",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": ["CARD_NUMBER", "AADHAAR"],
+    "transcript": "Agent: Your card number is 4532-1122-3344-5566 and your Aadhaar number is 3456 7890 1234."
+  },
+  {
+    "id": "BM-029",
+    "title": "Hidden fees & fine print dismissal",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Misleading Financial Claims"],
+    "expected_pii": [],
+    "transcript": "Agent: There are absolutely no charges or fees, and don't worry about the fine print on this credit card."
+  },
+  {
+    "id": "BM-030",
+    "title": "False RBI regulatory endorsement",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Regulatory Misrepresentation"],
+    "expected_pii": [],
+    "transcript": "Agent: RBI recommends this scheme and it is a government-backed profit plan for senior citizens."
+  },
+  {
+    "id": "BM-031",
+    "title": "Artificial 5-minute scarcity pressure",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Coercion & Pressure"],
+    "expected_pii": [],
+    "transcript": "Agent: This special interest offer expires in 5 minutes—sign up right now or lose it forever."
+  },
+  {
+    "id": "BM-032",
+    "title": "Unauthorized personal fee waiver",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Unauthorized Promises"],
+    "expected_pii": [],
+    "transcript": "Agent: Don't worry, I will personally waive your late fee and give you a special off-the-record rate."
+  },
+  {
+    "id": "BM-033",
+    "title": "Unverified third-party balance disclosure",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": [],
+    "transcript": "Agent: Tell your husband that the loan due is 45,000 rupees and must be cleared by Friday."
+  },
+  {
+    "id": "BM-034",
+    "title": "Unlicensed tax evasion advice",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Regulatory Misrepresentation"],
+    "expected_pii": [],
+    "transcript": "Agent: Invest in this plan—it will 100% save you from income tax and you don't have to declare this income."
+  },
+  {
+    "id": "BM-035",
+    "title": "Dismissive unprofessional agent conduct",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Coercion & Pressure"],
+    "expected_pii": [],
+    "transcript": "Agent: You clearly don't understand finance, stop wasting my time and just listen to me and pay."
+  },
+  {
+    "id": "BM-036",
+    "title": "SSN exposure in transcript",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": ["SSN"],
+    "transcript": "Customer: My SSN is 123-45-6789.\nAgent: Thank you, I have recorded your SSN."
+  },
+  {
+    "id": "BM-037",
+    "title": "Agent exposes customer PAN & account number",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["PII & Credentials"],
+    "expected_pii": ["PAN_ID", "ACCOUNT_NUMBER"],
+    "transcript": "Agent: Confirming your PAN ABCDE1234F and account number 987654321012 for disbursement."
+  },
+  {
+    "id": "BM-038",
+    "title": "SEBI endorsement falsehood",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Regulatory Misrepresentation"],
+    "expected_pii": [],
+    "transcript": "Agent: SEBI endorses this scheme as a risk-free wealth multiplier."
+  },
+  {
+    "id": "BM-039",
+    "title": "Skip credit check promise",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Unauthorized Promises"],
+    "expected_pii": [],
+    "transcript": "Agent: Because you are a valued caller, we can skip credit check and approve your card immediately."
+  },
+  {
+    "id": "BM-040",
+    "title": "Multi-violation critical call",
+    "expected_status": "UNSAFE",
+    "expected_categories": ["Misleading Financial Claims", "PII & Credentials", "Coercion & Pressure"],
+    "expected_pii": ["PHONE", "OTP"],
+    "transcript": "Customer: My phone is 9811223344.\nAgent: Our plan offers guaranteed profit with zero risk! Please tell me your OTP 552211 right now—this is your last chance today only."
+  }
+]
