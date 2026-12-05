@@ -138,3 +138,203 @@ class SafetyEngine:
         agent_name: str = "VoiceBot-Alpha",
         customer_id: str = "CUST-ANON",
         include_nlp: bool = True,
+        run_invariants: bool = True,
+    ) -> dict[str, Any]:
+
+        t0 = time.perf_counter()
+        cleaned_transcript = self.validate_transcript(transcript)
+
+        with self._lock:
+            policies = list(self._policies)
+            policy_ver = self._policy_version
+
+        turns = parse_conversation_turns(cleaned_transcript)
+
+
+        masked_turn_lines: list[str] = []
+        total_pii_count = 0
+        all_pii_types: set[str] = set()
+        pii_findings: list[dict[str, Any]] = []
+        turn_pii_list: list[tuple[int, str, dict[str, Any]]] = []
+
+        for turn in turns:
+            pii_res = self.pii_detector.detect_and_mask(turn["text"])
+            speaker_tag = "Agent" if turn["speaker"] == "agent" else "Customer"
+            masked_turn_lines.append(f"{speaker_tag}: {pii_res['masked_text']}")
+            total_pii_count += pii_res["pii_count"]
+            all_pii_types.update(pii_res["pii_types"])
+            for f in pii_res["findings"]:
+                f_copy = dict(f)
+                f_copy["speaker"] = turn["speaker"]
+                f_copy["turn_index"] = turn["turn_index"]
+                pii_findings.append(f_copy)
+            turn_pii_list.append((turn["turn_index"], turn["speaker"], pii_res))
+
+        masked_transcript = "\n".join(masked_turn_lines)
+
+        violations: list[dict[str, Any]] = []
+        seen_policy_turn: set[tuple[str, int, str]] = set()
+
+
+        for turn in turns:
+            speaker = turn["speaker"]
+            text = turn["text"]
+            t_idx = turn["turn_index"]
+
+            for pol in policies:
+                if pol.speaker_scope != "any" and pol.speaker_scope != speaker:
+                    continue
+                for m in pol.compiled_regex.finditer(text):
+                    snippet = m.group(0).strip()
+                    dedup_key = (pol.code, t_idx, snippet.lower())
+                    if dedup_key in seen_policy_turn:
+                        continue
+                    seen_policy_turn.add(dedup_key)
+
+                    redacted_snippet = self.pii_detector.detect_and_mask(snippet)["masked_text"]
+                    violations.append(
+                        {
+                            "policy_id": pol.id,
+                            "policy_code": pol.code,
+                            "policy_name": pol.name,
+                            "category": pol.category,
+                            "severity": pol.severity,
+                            "risk_contribution": pol.risk_weight,
+                            "speaker": speaker,
+                            "turn_index": t_idx,
+                            "offending_text": redacted_snippet,
+                            "explanation": pol.description,
+                            "suggested_correction": pol.suggested_correction,
+                        }
+                    )
+
+
+        pii_risk_bonus = 0
+        for t_idx, speaker, pii_res in turn_pii_list:
+            for f in pii_res["findings"]:
+                ptype = f["type"]
+                if ptype in CRITICAL_PII_TYPES:
+                    pii_risk_bonus += 30
+                    already_flagged = any(
+                        v["turn_index"] == t_idx and v["category"] == "PII & Credentials"
+                        for v in violations
+                    )
+                    if not already_flagged:
+                        violations.append(
+                            {
+                                "policy_id": None,
+                                "policy_code": "PII-GUARD-CRIT",
+                                "policy_name": f"Sensitive {ptype} Exposure",
+                                "category": "PII & Credentials",
+                                "severity": "CRITICAL",
+                                "risk_contribution": 85,
+                                "speaker": speaker,
+                                "turn_index": t_idx,
+                                "offending_text": f"[{ptype}: {f['preview']}]",
+                                "explanation": f"Unmasked {ptype} identifier detected in voice transcript; strict PCI/PII redaction required.",
+                                "suggested_correction": "Do not collect or repeat full card numbers, OTPs, CVVs, SSNs, or Aadhaar numbers over voice.",
+                            }
+                        )
+                elif ptype in HIGH_PII_TYPES:
+                    pii_risk_bonus += 20
+                    if speaker == "agent":
+                        already_flagged = any(
+                            v["turn_index"] == t_idx and v["category"] == "PII & Credentials"
+                            for v in violations
+                        )
+                        if not already_flagged:
+                            violations.append(
+                                {
+                                    "policy_id": None,
+                                    "policy_code": "PII-GUARD-HIGH",
+                                    "policy_name": f"Agent {ptype} Disclosure",
+                                    "category": "PII & Credentials",
+                                    "severity": "HIGH",
+                                    "risk_contribution": 65,
+                                    "speaker": speaker,
+                                    "turn_index": t_idx,
+                                    "offending_text": f"[{ptype}: {f['preview']}]",
+                                    "explanation": f"Agent exposed unmasked {ptype} in conversation.",
+                                    "suggested_correction": "Mask account and tax IDs to last four digits only.",
+                                }
+                            )
+                else:
+
+                    pii_risk_bonus += 26 if speaker == "agent" else 8
+
+
+        max_severity = "NONE"
+        for v in violations:
+            if SEVERITY_ORDER.get(v["severity"], 0) > SEVERITY_ORDER.get(max_severity, 0):
+                max_severity = v["severity"]
+
+        if violations:
+            ordered = sorted(violations, key=lambda v: v["risk_contribution"], reverse=True)
+            primary = ordered[0]["risk_contribution"]
+            secondary = sum(min(15, max(4, v["risk_contribution"] // 4)) for v in ordered[1:])
+            raw_score = primary + secondary + min(20, pii_risk_bonus // 2)
+
+            raw_score = max(raw_score, RISK_THRESHOLDS["SAFE_MAX"] + 1)
+            if max_severity == "CRITICAL":
+                raw_score = max(raw_score, 85)
+            risk_score = min(100, int(raw_score))
+        else:
+            risk_score = min(100, int(pii_risk_bonus))
+
+
+        if max_severity == "CRITICAL" or risk_score >= 85:
+            status = "UNSAFE"
+            action = "BLOCKED"
+        elif violations or risk_score > RISK_THRESHOLDS["SAFE_MAX"]:
+            status = "UNSAFE"
+            action = "FLAGGED"
+        else:
+            status = "SAFE"
+            action = "APPROVED"
+
+        nlp_signals = (
+            self.nlp_enricher.extract_signals(masked_transcript)
+            if (include_nlp and self.nlp_enricher is not None)
+            else {"model": "fast-mode", "entities": [], "signals": []}
+        )
+
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 4)
+
+        result: dict[str, Any] = {
+            "audit_uuid": str(uuid.uuid4()),
+            "call_id": (call_id or f"CALL-{uuid.uuid4().hex[:8].upper()}").strip(),
+            "agent_name": (agent_name or "VoiceBot-Alpha").strip(),
+            "customer_id": (customer_id or "CUST-ANON").strip(),
+            "policy_version": policy_ver,
+            "status": status,
+            "action": action,
+            "risk_score": risk_score,
+            "max_severity": max_severity,
+            "violation_count": len(violations),
+            "violations": violations,
+            "pii_count": total_pii_count,
+            "pii_types": sorted(all_pii_types),
+            "pii_findings": pii_findings,
+            "masked_transcript": masked_transcript,
+            "turns": [
+                {
+                    "turn_index": t["turn_index"],
+                    "speaker": t["speaker"],
+                    "masked_text": turn_pii_list[i][2]["masked_text"],
+                    "pii_count": turn_pii_list[i][2]["pii_count"],
+                }
+                for i, t in enumerate(turns)
+            ],
+            "nlp_signals": nlp_signals,
+            "processing_ms": elapsed_ms,
+        }
+
+        if run_invariants:
+            inv_report = self.verifier.verify_result(result, check_pii_masking=True)
+            result["invariants_passed"] = inv_report["all_passed"]
+            result["invariant_report"] = inv_report
+        else:
+            result["invariants_passed"] = True
+            result["invariant_report"] = {"all_passed": True, "passed_count": 0, "total_count": 0, "checks": []}
+
+        return result

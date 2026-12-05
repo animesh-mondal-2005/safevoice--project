@@ -17,3 +17,20 @@ SEVERITY_BASE_WEIGHTS = {
     "HIGH": 60,
     "CRITICAL": 85,
 }
+
+SEVERITY_ORDER = {
+    "NONE": 0,
+    "LOW": 1,
+    "MEDIUM": 2,
+    "HIGH": 3,
+    "CRITICAL": 4,
+}
+
+MAX_TRANSCRIPT_CHARS = 50_000
+MAX_BULK_ROWS = 5_000
+MAX_SIMULATION_CALLS = 250_000
+DEFAULT_SIMULATION_CALLS = 100_000
+
+WHISPER_MODEL_NAME = os.environ.get("SAFEVOICE_WHISPER_MODEL", "tiny.en")
+MAX_AUDIO_BYTES = 50 * 1024 * 1024
+ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".flac", ".aac", ".mp4"}
