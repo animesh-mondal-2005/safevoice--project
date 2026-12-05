@@ -598,3 +598,802 @@
 
           <div class="col-lg-7">
             <div class="panel-card tilt-3d h-100" id="anResultsPanel">
+              <div class="empty-state" id="anEmptyState">
+                <i class="bi bi-shield-check display-4 text-cyan mb-2"></i>
+                <h5>Ready for Safety &amp; Invariant Audit</h5>
+                <p class="text-muted small mb-0">Load a sample transcript or paste any customer-agent dialogue to
+                  inspect policy violations, PII redaction, suggested corrections, and invariant checks.</p>
+              </div>
+              <div id="anResultContent" class="d-none">
+                <div class="verdict-banner mb-3" id="anVerdictBanner"></div>
+                <div class="row g-2 mb-3">
+                  <div class="col-6 col-sm-3">
+                    <div class="mini-stat"><span class="mini-label">Risk Score</span><span class="mini-val"
+                        id="anRiskScore">--</span></div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="mini-stat"><span class="mini-label">Violations</span><span class="mini-val"
+                        id="anViolationCount">--</span></div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="mini-stat"><span class="mini-label">PII Masked</span><span class="mini-val"
+                        id="anPiiCount">--</span></div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="mini-stat"><span class="mini-label">Latency</span><span class="mini-val"
+                        id="anLatency">--</span></div>
+                  </div>
+                </div>
+                <h6 class="section-label">Policy Violations &amp; Suggested Corrections</h6>
+                <div id="anViolationsList" class="mb-3"></div>
+                <h6 class="section-label">Masked Transcript &amp; Speaker Turns</h6>
+                <div id="anMaskedTurns" class="turns-box mb-3"></div>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <h6 class="section-label">PII &amp; NLP Signals</h6>
+                    <div id="anPiiNlpSignals" class="signal-box"></div>
+                  </div>
+                  <div class="col-md-6">
+                    <h6 class="section-label">Invariant Verification</h6>
+                    <div id="anInvariantsBox" class="signal-box"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Speaker-Scoped Precision:</strong> Customer questions never falsely trigger agent-only
+              compliance rules.</div>
+            <button class="btn btn-sm btn-hairline" data-jump="policies">Customize Rules</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-policies" class="view-section">
+        <div class="subpage-kinetic-banner subpage-policies tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">DYNAMIC RULE COMPILER</div>
+            <h4 class="mb-1">Hot-Reloadable Financial Guardrails</h4>
+            <p class="small text-muted mb-0">Create, edit, toggle, or delete regex &amp; keyword policies—compiled
+              immediately into the live SafetyEngine.</p>
+          </div>
+          <div class="subpage-svg-motion scroll-float" data-speed="-12" aria-hidden="true">
+            <svg viewBox="0 0 220 80" class="wireframe-svg">
+              <circle cx="60" cy="40" r="24" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <circle cx="110" cy="40" r="24" fill="none" stroke="currentColor" stroke-width="1.2"
+                stroke-dasharray="4 3" />
+              <circle cx="160" cy="40" r="24" fill="none" stroke="currentColor" stroke-width="1.2" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-4">
+          <div class="panel-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0"><i class="bi bi-sliders2 me-2 text-cyan"></i>Dynamic Safety Policy Registry</h5>
+              <div class="small text-muted">Changes reload the live SafetyEngine immediately for all subsequent audits.
+              </div>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              <select class="form-select form-select-sm w-auto" id="policyCategoryFilter">
+                <option value="">All Categories</option>
+                <option value="Misleading Financial Claims">Misleading Financial Claims</option>
+                <option value="PII & Credentials">PII &amp; Credentials</option>
+                <option value="Unauthorized Promises">Unauthorized Promises</option>
+                <option value="Coercion & Pressure">Coercion &amp; Pressure</option>
+                <option value="Regulatory Misrepresentation">Regulatory Misrepresentation</option>
+                <option value="Custom Policy">Custom Policy</option>
+              </select>
+              <button class="btn btn-sm btn-accent" id="newPolicyBtn"><i class="bi bi-plus-lg me-1"></i>Create
+                Policy</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-swiss align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Active</th>
+                  <th>Code</th>
+                  <th>Policy Name &amp; Pattern</th>
+                  <th>Category</th>
+                  <th>Severity</th>
+                  <th>Weight</th>
+                  <th>Scope</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="policiesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Zero-Restart Governance:</strong> Every rule update increments the atomic engine policy
+              version.</div>
+            <button class="btn btn-sm btn-hairline" data-jump="performance">Test Rule Accuracy</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-bulk" class="view-section">
+        <div class="subpage-kinetic-banner subpage-bulk tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">INPUT MODE 03 • BATCH TRANSACTIONAL AUDITING</div>
+            <h4 class="mb-1">CSV Bulk Call Auditor &amp; Report Exporter</h4>
+            <p class="small text-muted mb-0">Process up to 5,000 transcripts atomically in SQLite and export compliance
+              CSV/JSON ledgers.</p>
+          </div>
+          <div class="subpage-svg-motion scroll-float" data-speed="-12" aria-hidden="true">
+            <svg viewBox="0 0 220 80" class="wireframe-svg">
+              <line x1="20" y1="20" x2="200" y2="20" stroke="currentColor" stroke-width="1.2" />
+              <line x1="20" y1="40" x2="200" y2="40" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4" />
+              <line x1="20" y1="60" x2="200" y2="60" stroke="currentColor" stroke-width="1.2" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="input-mode-bar mb-3">
+          <button class="mode-pill" data-jump="audio"><i class="bi bi-soundwave me-1"></i>Audio Analyzer
+            (Speech-to-Text)</button>
+          <button class="mode-pill" data-jump="analyzer"><i class="bi bi-chat-left-text me-1"></i>Text Transcript
+            Analyzer</button>
+          <button class="mode-pill active" data-jump="bulk"><i class="bi bi-file-earmark-spreadsheet me-1"></i>CSV Bulk
+            Auditor</button>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header">
+                <h5><i class="bi bi-cloud-upload me-2 text-cyan"></i>Upload CSV Transcripts</h5>
+              </div>
+              <p class="small text-muted">Upload a CSV file containing a <code>transcript</code> column (and optional
+                <code>call_id</code>, <code>agent_name</code>, <code>customer_id</code> columns).</p>
+              <div class="upload-dropzone mb-3" id="bulkDropzone">
+                <i class="bi bi-file-earmark-arrow-up display-5 text-cyan"></i>
+                <div class="mt-2 fw-semibold" id="bulkFileName">Choose or drop a .csv file</div>
+                <input type="file" id="bulkFileInput" accept=".csv"
+                  class="form-control form-control-sm mt-3 w-75 mx-auto" />
+              </div>
+              <div class="d-flex flex-wrap gap-2 justify-content-between">
+                <div class="d-flex gap-2">
+                  <a href="/api/sample-csv" class="btn btn-sm btn-hairline"><i class="bi bi-download me-1"></i>Download
+                    Sample CSV</a>
+                  <button class="btn btn-sm btn-hairline" id="bulkDemoBtn"><i class="bi bi-lightning me-1"></i>Audit
+                    Sample Dataset</button>
+                </div>
+                <button class="btn btn-sm btn-accent" id="bulkUploadBtn"><i class="bi bi-play-circle me-1"></i>Run Bulk
+                  Audit</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-bar-chart-steps me-2 text-cyan"></i>Batch Summary</h5>
+                <div id="bulkExportBtns" class="d-none d-flex gap-2">
+                  <a class="btn btn-xs btn-hairline" id="bulkExportCsv" href="#"><i
+                      class="bi bi-filetype-csv me-1"></i>CSV</a>
+                  <a class="btn btn-xs btn-hairline" id="bulkExportJson" href="#"><i
+                      class="bi bi-filetype-json me-1"></i>JSON</a>
+                </div>
+              </div>
+              <div id="bulkSummaryEmpty" class="text-muted small py-4 text-center">
+                Run a CSV upload or click <strong>Audit Sample Dataset</strong> to view batch compliance results.
+              </div>
+              <div id="bulkSummaryCards" class="row g-2 d-none">
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Processed</span><span class="mini-val"
+                      id="bTotal">0</span></div>
+                </div>
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Safe</span><span class="mini-val text-emerald"
+                      id="bSafe">0</span></div>
+                </div>
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Unsafe</span><span class="mini-val text-red"
+                      id="bUnsafe">0</span></div>
+                </div>
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Blocked</span><span class="mini-val text-amber"
+                      id="bBlocked">0</span></div>
+                </div>
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Compliance</span><span class="mini-val text-cyan"
+                      id="bCompliance">0%</span></div>
+                </div>
+                <div class="col-4">
+                  <div class="mini-stat"><span class="mini-label">Avg Risk</span><span class="mini-val"
+                      id="bAvgRisk">0</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-4">
+          <div class="panel-header">
+            <h5><i class="bi bi-table me-2 text-cyan"></i>Batch Audit Results</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-swiss align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Call ID</th>
+                  <th>Agent</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                  <th>Risk</th>
+                  <th>Severity</th>
+                  <th>Violations</th>
+                  <th>PII</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="bulkResultsTbody">
+                <tr>
+                  <td colspan="9" class="text-center text-muted py-4">No bulk batch executed in this session yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Atomic Batch Ledger:</strong> All CSV rows are PII-masked and invariant-checked before commit.
+            </div>
+            <button class="btn btn-sm btn-hairline" data-jump="history">Open Audit History</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-history" class="view-section">
+        <div class="subpage-kinetic-banner subpage-history tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">IMMUTABLE COMPLIANCE LEDGER</div>
+            <h4 class="mb-1">Searchable Audit History &amp; Exports</h4>
+            <p class="small text-muted mb-0">Filter across Audio STT, Text, Bulk CSV, and Seeded calls with full
+              privacy-safe transcript inspection.</p>
+          </div>
+          <div class="subpage-svg-motion scroll-float" data-speed="-12" aria-hidden="true">
+            <svg viewBox="0 0 220 80" class="wireframe-svg">
+              <polygon points="30,60 110,16 190,60" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <polygon points="55,60 110,30 165,60" fill="none" stroke="currentColor" stroke-width="1"
+                stroke-dasharray="3 3" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-4">
+          <div class="panel-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <h5><i class="bi bi-clock-history me-2 text-cyan"></i>Persisted Audit History</h5>
+            <div class="d-flex flex-wrap gap-2">
+              <input type="text" class="form-control form-control-sm w-auto" id="histSearch"
+                placeholder="Search call ID, agent, text..." />
+              <select class="form-select form-select-sm w-auto" id="histStatus">
+                <option value="">All Status</option>
+                <option value="SAFE">SAFE</option>
+                <option value="UNSAFE">UNSAFE</option>
+              </select>
+              <select class="form-select form-select-sm w-auto" id="histSeverity">
+                <option value="">All Severities</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+                <option value="NONE">NONE</option>
+              </select>
+              <select class="form-select form-select-sm w-auto" id="histSource">
+                <option value="">All Sources</option>
+                <option value="audio">Audio (STT)</option>
+                <option value="single">Single Text</option>
+                <option value="bulk">Bulk CSV</option>
+                <option value="seed">Seed</option>
+              </select>
+              <button class="btn btn-sm btn-hairline" id="histFilterBtn"><i
+                  class="bi bi-funnel me-1"></i>Filter</button>
+              <button class="btn btn-sm btn-hairline" id="histExportCsvBtn"><i class="bi bi-download me-1"></i>Export
+                CSV</button>
+              <button class="btn btn-sm btn-hairline" id="histExportJsonBtn"><i class="bi bi-braces me-1"></i>Export
+                JSON</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-swiss align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Call ID</th>
+                  <th>Agent</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                  <th>Risk</th>
+                  <th>Severity</th>
+                  <th>Violations</th>
+                  <th>PII</th>
+                  <th>Timestamp</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyTbody"></tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-3">
+            <div class="small text-muted" id="histTotalLabel">Showing 0 audits</div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-xs btn-hairline" id="histPrevBtn">Previous</button>
+              <button class="btn btn-xs btn-hairline" id="histNextBtn">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Zero Raw PII Stored:</strong> Persisted transcripts pass <code>INV-03</code> before entering
+              SQLite.</div>
+            <button class="btn btn-sm btn-hairline" data-jump="privacy">Read Privacy Policy</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-simulation" class="view-section">
+        <div class="subpage-kinetic-banner subpage-sim tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">HIGH-THROUGHPUT STRESS TELEMETRY</div>
+            <h4 class="mb-1">100,000-Call Asynchronous Simulation</h4>
+            <p class="small text-muted mb-0">Stress-tests the live SafetyEngine &amp; InvariantVerifier with synthetic
+              dialogues and real P50/P95/P99 latency tracking.</p>
+          </div>
+          <div class="subpage-svg-motion scroll-float" data-speed="-12" aria-hidden="true">
+            <svg viewBox="0 0 220 80" class="wireframe-svg">
+              <ellipse cx="110" cy="40" rx="85" ry="24" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <ellipse cx="110" cy="40" rx="52" ry="14" fill="none" stroke="currentColor" stroke-width="1"
+                stroke-dasharray="3 3" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-3">
+          <div class="panel-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0"><i class="bi bi-cpu me-2 text-cyan"></i>100,000-Call High-Throughput Simulation</h5>
+              <div class="small text-muted">Generates synthetic financial voice dialogues and executes the live
+                SafetyEngine + InvariantVerifier asynchronously.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <select class="form-select form-select-sm w-auto" id="simCallCount">
+                <option value="10000">10,000 Calls</option>
+                <option value="50000">50,000 Calls</option>
+                <option value="100000" selected>100,000 Calls</option>
+              </select>
+              <div class="input-group input-group-sm w-auto">
+                <span class="input-group-text">Unsafe %</span>
+                <input type="number" class="form-control" id="simUnsafePct" value="28" min="0" max="100"
+                  style="width: 72px;" />
+              </div>
+              <button class="btn btn-sm btn-accent" id="simStartBtn"><i class="bi bi-rocket-takeoff me-1"></i>Launch
+                Simulation</button>
+            </div>
+          </div>
+
+          <div class="mb-2 d-flex justify-content-between small">
+            <span id="simPhaseLabel" class="text-cyan">Idle — ready to benchmark</span>
+            <span id="simProgressText" class="mono-text">0 / 0 (0%)</span>
+          </div>
+          <div class="progress progress-dark mb-3">
+            <div class="progress-bar bg-info progress-bar-striped" id="simProgressBar" style="width: 0%"></div>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">Throughput</span><span class="mini-val text-cyan"
+                  id="simThroughput">--</span></div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">Duration</span><span class="mini-val"
+                  id="simDuration">--</span></div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">P50 Latency</span><span class="mini-val text-emerald"
+                  id="simP50">--</span></div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">P95 Latency</span><span class="mini-val text-amber"
+                  id="simP95">--</span></div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">P99 Latency</span><span class="mini-val text-red"
+                  id="simP99">--</span></div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+              <div class="mini-stat"><span class="mini-label">Invariant Fails</span><span class="mini-val text-emerald"
+                  id="simInvFails">0</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header">
+                <h5><i class="bi bi-bar-chart me-2 text-cyan"></i>Simulated Violation Categories</h5>
+              </div>
+              <div class="chart-wrap"><canvas id="chartSimCategories"></canvas></div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header">
+                <h5><i class="bi bi-shield-shaded me-2 text-amber"></i>Simulated Severity Breakdown</h5>
+              </div>
+              <div class="chart-wrap"><canvas id="chartSimSeverities"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-4">
+          <div class="panel-header">
+            <h5><i class="bi bi-clock me-2 text-cyan"></i>Saved Simulation Runs</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-swiss align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Job ID</th>
+                  <th>Calls</th>
+                  <th>Safe / Unsafe</th>
+                  <th>Blocked</th>
+                  <th>Throughput</th>
+                  <th>Duration</th>
+                  <th>P50 / P95 / P99 (ms)</th>
+                  <th>Inv Fails</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="simRunsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Sub-Millisecond Core:</strong> Single-process throughput exceeds 3,500 calls/sec with 0
+              invariant failures.</div>
+            <button class="btn btn-sm btn-hairline" data-jump="performance">Inspect Accuracy Benchmarks</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-performance" class="view-section">
+        <div class="subpage-kinetic-banner subpage-perf tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">FORMAL VERIFICATION &amp; BENCHMARKS</div>
+            <h4 class="mb-1">Invariant Proofs &amp; Labeled Dataset F1</h4>
+            <p class="small text-muted mb-0">Live evaluation of INV-01..INV-06 and 40 ground-truth labeled financial
+              voice conversations.</p>
+          </div>
+          <div class="subpage-svg-motion scroll-float" data-speed="-12" aria-hidden="true">
+            <svg viewBox="0 0 220 80" class="wireframe-svg">
+              <polygon points="110,10 170,40 110,70 50,40" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <line x1="110" y1="10" x2="110" y2="70" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 3" />
+              <line x1="50" y1="40" x2="170" y2="40" stroke="currentColor" stroke-width="0.9" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-check2-all me-2 text-emerald"></i>Formal Invariant Verification Suite</h5>
+                <button class="btn btn-sm btn-accent" id="runInvariantsBtn"><i class="bi bi-play-fill me-1"></i>Verify
+                  Invariants</button>
+              </div>
+              <p class="small text-muted">Verifies Determinism (INV-05), Bounded Risk Scores (INV-01), Critical
+                Violation Blocking (INV-02), Privacy Masking (INV-03), Decision Consistency (INV-04), and Input Boundary
+                Guards (INV-06).</p>
+              <div id="invariantOverallBadge" class="mb-3"></div>
+              <div id="invariantResultsContainer" class="invariant-list"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="panel-card tilt-3d h-100">
+              <div class="panel-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-graph-up-arrow me-2 text-cyan"></i>Labeled Benchmark Accuracy</h5>
+                <button class="btn btn-sm btn-hairline" id="runBenchmarkBtn"><i
+                    class="bi bi-arrow-repeat me-1"></i>Re-Run Benchmark</button>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6 col-sm-3">
+                  <div class="mini-stat"><span class="mini-label">Accuracy</span><span class="mini-val text-emerald"
+                      id="bmAccuracy">--%</span></div>
+                </div>
+                <div class="col-6 col-sm-3">
+                  <div class="mini-stat"><span class="mini-label">Precision</span><span class="mini-val text-cyan"
+                      id="bmPrecision">--%</span></div>
+                </div>
+                <div class="col-6 col-sm-3">
+                  <div class="mini-stat"><span class="mini-label">Recall</span><span class="mini-val text-cyan"
+                      id="bmRecall">--%</span></div>
+                </div>
+                <div class="col-6 col-sm-3">
+                  <div class="mini-stat"><span class="mini-label">F1 Score</span><span class="mini-val text-emerald"
+                      id="bmF1">--%</span></div>
+                </div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <div class="cm-box">
+                    <div class="small text-muted mb-2 fw-semibold">Confusion Matrix (40 Calls)</div>
+                    <div class="cm-grid">
+                      <div class="cm-cell cm-tp"><span>TP</span><strong id="cmTp">0</strong></div>
+                      <div class="cm-cell cm-fp"><span>FP</span><strong id="cmFp">0</strong></div>
+                      <div class="cm-cell cm-fn"><span>FN</span><strong id="cmFn">0</strong></div>
+                      <div class="cm-cell cm-tn"><span>TN</span><strong id="cmTn">0</strong></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="cm-box">
+                    <div class="small text-muted mb-2 fw-semibold">Fast-Path (1,000 Calls)</div>
+                    <div class="small mb-1">Throughput: <strong class="text-cyan" id="bmThroughput">--</strong>/s</div>
+                    <div class="small mb-1">P50: <strong id="bmP50">--</strong> ms</div>
+                    <div class="small mb-1">P95: <strong id="bmP95">--</strong> ms</div>
+                    <div class="small">P99: <strong id="bmP99">--</strong> ms</div>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-wrap-short"><canvas id="chartBenchmarkCats"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card tilt-3d mb-4">
+          <div class="panel-header">
+            <h5><i class="bi bi-list-check me-2 text-cyan"></i>Labeled Ground-Truth Evaluation Cases</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-swiss align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Scenario</th>
+                  <th>Expected</th>
+                  <th>Predicted</th>
+                  <th>Match</th>
+                  <th>Risk</th>
+                  <th>Categories Detected</th>
+                  <th>Invariants</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkCasesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bottom-kinetic-stage tilt-3d scroll-float" data-speed="14">
+          <div class="kinetic-grid-lines" aria-hidden="true"></div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 position-relative">
+            <div><strong>Verified Reproducibility:</strong> Every commit is gated by 28 automated Pytest unit,
+              invariant, and STT checks.</div>
+            <button class="btn btn-sm btn-hairline" data-jump="dashboard">Return to Dashboard</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-privacy" class="view-section">
+        <div class="subpage-kinetic-banner tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">LEGAL &amp; DATA GOVERNANCE</div>
+            <h4 class="mb-1">SafeVoice AI Privacy Policy</h4>
+            <p class="small text-muted mb-0">Effective Date: December 2026 • Zero-Raw-PII Persistence Architecture</p>
+          </div>
+        </div>
+        <div class="panel-card tilt-3d mb-4 legal-doc">
+          <h5>1. Local-First Processing &amp; Zero External AI Calls</h5>
+          <p>SafeVoice AI processes all voice recordings (`faster-whisper`), NLP signals (`spaCy`), and policy
+            evaluations locally on your host infrastructure. No transcripts, audio buffers, or customer identifiers are
+            transmitted to third-party LLM or cloud speech APIs.</p>
+          <h5>2. Irreversible PII Redaction Before Storage</h5>
+          <p>Prior to committing any record to SQLite, `PIIDetector` redacts phone numbers, email addresses, OTPs,
+            CVV/PINs, payment card numbers, bank account numbers, Aadhaar, PAN, IFSC, and SSNs into non-reversible
+            tokens (e.g., <code>[PHONE_REDACTED]</code>, <code>[OTP_REDACTED]</code>). Invariant <code>INV-03</code>
+            verifies zero unmasked PII remains.</p>
+          <h5>3. Ephemeral Audio Handling</h5>
+          <p>Uploaded audio files and browser `MediaRecorder` captures are decoded into memory, temporarily buffered
+            during local transcription, and deleted immediately upon completion.</p>
+          <h5>4. User Controls &amp; Deletion</h5>
+          <p>Auditors may toggle database persistence off prior to analysis or delete any audit record at any time from
+            the Audit History Registry.</p>
+        </div>
+      </section>
+
+      <section id="view-terms" class="view-section">
+        <div class="subpage-kinetic-banner tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">LEGAL &amp; USAGE TERMS</div>
+            <h4 class="mb-1">Terms &amp; Conditions</h4>
+            <p class="small text-muted mb-0">Effective Date: December 2026 • Enterprise Compliance Tooling</p>
+          </div>
+        </div>
+        <div class="panel-card tilt-3d mb-4 legal-doc">
+          <h5>1. Intended Use</h5>
+          <p>SafeVoice AI is a compliance auditing, risk-scoring, and invariant-verification platform designed for
+            financial-services voice-agent governance and engineering evaluation.</p>
+          <h5>2. Advisory Nature of Automated Decisions</h5>
+          <p>Risk scores, policy flags, and suggested rewrites assist compliance teams and do not replace formal legal
+            counsel or statutory regulatory sign-off under RBI, SEBI, or local financial law.</p>
+          <h5>3. Custom Policy Responsibility</h5>
+          <p>Administrators creating custom regex or keyword policies are responsible for validating rule accuracy and
+            ensuring authorized use on recorded customer interactions.</p>
+          <h5>4. Service Availability</h5>
+          <p>Local speech recognition requires `faster-whisper` weights; if unavailable, manual text and CSV auditing
+            remain operational without interruption.</p>
+        </div>
+      </section>
+
+      <section id="view-security" class="view-section">
+        <div class="subpage-kinetic-banner tilt-3d mb-3">
+          <div>
+            <div class="swiss-eyebrow">SECURITY &amp; FORMAL GUARANTEES</div>
+            <h4 class="mb-1">Security Architecture &amp; Invariant Specification</h4>
+            <p class="small text-muted mb-0">INV-01 through INV-06 deterministic enforcement guarantees</p>
+          </div>
+        </div>
+        <div class="panel-card tilt-3d mb-4 legal-doc">
+          <h5>Formal Safety Invariants</h5>
+          <ul>
+            <li><strong>INV-01 (Risk Bounds):</strong> Every audit produces an integer risk score strictly within
+              <code>[0, 100]</code>.</li>
+            <li><strong>INV-02 (Critical Blocking):</strong> Any <code>CRITICAL</code> policy or credential exposure
+              enforces <code>UNSAFE</code> + <code>BLOCKED</code> and risk <code>&gt;= 85</code>.</li>
+            <li><strong>INV-03 (Privacy Masking):</strong> Persisted transcripts contain zero unmasked PII matches.</li>
+            <li><strong>INV-04 (Decision Consistency):</strong> Status, action, severity, and violation counts remain
+              mathematically consistent.</li>
+            <li><strong>INV-05 (Determinism):</strong> Identical inputs and policy versions yield byte-identical
+              outputs.</li>
+            <li><strong>INV-06 (Boundary Rejection):</strong> Empty, whitespace, non-string, and oversized payloads are
+              rejected with structured HTTP <code>400</code> errors.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="site-footer mt-4">
+        <div class="footer-grid">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="brand-icon brand-icon-sm"><i class="bi bi-shield-check"></i></div>
+              <strong class="brand-title">SafeVoice AI</strong>
+            </div>
+            <p class="small text-muted mb-0">Autonomous Voice Agent Safety, Speech-to-Text Auditing &amp; Formal
+              Invariant Verification for Financial Services.</p>
+          </div>
+          <div>
+            <div class="footer-heading">Platform</div>
+            <div class="footer-links">
+              <button type="button" data-jump="dashboard">Executive Dashboard</button>
+              <button type="button" data-jump="audio">Audio Analyzer</button>
+              <button type="button" data-jump="analyzer">Text Transcript Analyzer</button>
+              <button type="button" data-jump="bulk">CSV Bulk Auditor</button>
+            </div>
+          </div>
+          <div>
+            <div class="footer-heading">Governance</div>
+            <div class="footer-links">
+              <button type="button" data-jump="policies">Policy Management</button>
+              <button type="button" data-jump="history">Audit History</button>
+              <button type="button" data-jump="simulation">100K Simulation</button>
+              <button type="button" data-jump="performance">Invariants &amp; Accuracy</button>
+            </div>
+          </div>
+          <div>
+            <div class="footer-heading">Legal &amp; Standards</div>
+            <div class="footer-links">
+              <button type="button" data-jump="privacy">Privacy Policy</button>
+              <button type="button" data-jump="terms">Terms &amp; Conditions</button>
+              <button type="button" data-jump="security">Security &amp; Invariants</button>
+              <a href="/robots.txt" target="_blank" rel="noopener">robots.txt</a>
+              <a href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>&copy; 2026 SafeVoice AI. All rights reserved.</span>
+          <span class="mono-text">Local STT • Zero Paid APIs • INV-01..06 Enforced</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal fade" id="auditDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content modal-swiss">
+        <div class="modal-header">
+          <h5 class="modal-title" id="auditModalTitle">Audit Inspection</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="auditModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="policyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content modal-swiss">
+        <div class="modal-header">
+          <h5 class="modal-title" id="policyModalTitle">Create Safety Policy</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="polId" />
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label small">Policy Code</label><input type="text"
+                class="form-control form-control-sm" id="polCode" placeholder="Auto (e.g. POL-CUSTOM1)" /></div>
+            <div class="col-md-8"><label class="form-label small">Policy Name *</label><input type="text"
+                class="form-control form-control-sm" id="polName" required /></div>
+            <div class="col-md-4"><label class="form-label small">Category *</label><input type="text"
+                class="form-control form-control-sm" id="polCategory" value="Custom Policy" /></div>
+            <div class="col-md-4">
+              <label class="form-label small">Severity *</label>
+              <select class="form-select form-select-sm" id="polSeverity">
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small">Risk Weight (1-100) *</label><input type="number"
+                class="form-control form-control-sm" id="polRiskWeight" value="55" min="1" max="100" /></div>
+            <div class="col-md-6">
+              <label class="form-label small">Speaker Scope</label>
+              <select class="form-select form-select-sm" id="polScope">
+                <option value="agent">Agent Only</option>
+                <option value="customer">Customer Only</option>
+                <option value="any">Any Speaker</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Match Type</label>
+              <select class="form-select form-select-sm" id="polMatchType">
+                <option value="keywords">Comma-Separated Keywords</option>
+                <option value="regex">Regular Expression (Regex)</option>
+              </select>
+            </div>
+            <div class="col-12"><label class="form-label small">Pattern / Keywords *</label><textarea
+                class="form-control mono-textarea" id="polPattern" rows="2"
+                placeholder="e.g. crypto guaranteed, double your money"></textarea></div>
+            <div class="col-12"><label class="form-label small">Policy Violation Explanation *</label><textarea
+                class="form-control form-control-sm" id="polDescription" rows="2"></textarea></div>
+            <div class="col-12"><label class="form-label small">Suggested Compliant Correction *</label><textarea
+                class="form-control form-control-sm" id="polCorrection" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-hairline" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-sm btn-accent" id="savePolicyBtn">Save Policy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="{{ url_for('static', filename='js/scene3d.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
+</html>
