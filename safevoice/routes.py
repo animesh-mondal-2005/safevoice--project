@@ -638,3 +638,454 @@ def bulk_audit() -> tuple[Response, int] | Response:
     results: list[dict[str, Any]] = []
     safe_cnt = unsafe_cnt = blocked_cnt = pii_cnt = inv_fail_cnt = 0
 
+    with db_session(_get_db_path()) as conn:
+        for item in rows_to_process:
+            res = engine.analyze(
+                item["transcript"],
+                call_id=item["call_id"],
+                agent_name=item["agent_name"],
+                customer_id=item["customer_id"],
+                include_nlp=False,
+                run_invariants=True,
+            )
+            audit_id = _persist_audit(conn, res, source="bulk", batch_id=batch_id)
+            res["audit_id"] = audit_id
+            results.append(res)
+
+            if res["status"] == "SAFE":
+                safe_cnt += 1
+            else:
+                unsafe_cnt += 1
+            if res["action"] == "BLOCKED":
+                blocked_cnt += 1
+            if res["pii_count"] > 0:
+                pii_cnt += 1
+            if not res["invariants_passed"]:
+                inv_fail_cnt += 1
+
+    total = len(results)
+    return jsonify(
+        {
+            "batch_id": batch_id,
+            "summary": {
+                "total_calls": total,
+                "safe_calls": safe_cnt,
+                "unsafe_calls": unsafe_cnt,
+                "blocked_calls": blocked_cnt,
+                "pii_calls": pii_cnt,
+                "compliance_rate": round((safe_cnt / total) * 100, 1),
+                "avg_risk_score": round(sum(r["risk_score"] for r in results) / total, 1),
+                "invariant_failures": inv_fail_cnt,
+            },
+            "results": results,
+        }
+    )
+
+
+def _build_audit_filters() -> tuple[str, list[Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    q = (request.args.get("q") or "").strip()
+    status = (request.args.get("status") or "").strip().upper()
+    severity = (request.args.get("severity") or "").strip().upper()
+    source = (request.args.get("source") or "").strip().lower()
+    batch_id = (request.args.get("batch_id") or "").strip()
+    min_risk = request.args.get("min_risk")
+    max_risk = request.args.get("max_risk")
+
+    if q:
+        clauses.append("(call_id LIKE ? OR agent_name LIKE ? OR customer_id LIKE ? OR masked_transcript LIKE ?)")
+        like_q = f"%{q}%"
+        params.extend([like_q, like_q, like_q, like_q])
+    if status in {"SAFE", "UNSAFE"}:
+        clauses.append("status = ?")
+        params.append(status)
+    if severity in {"NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+        clauses.append("max_severity = ?")
+        params.append(severity)
+    if source in {"single", "bulk", "seed", "audio"}:
+        clauses.append("source = ?")
+        params.append(source)
+    if batch_id:
+        clauses.append("batch_id = ?")
+        params.append(batch_id)
+    if min_risk is not None and min_risk != "":
+        clauses.append("risk_score >= ?")
+        params.append(int(min_risk))
+    if max_risk is not None and max_risk != "":
+        clauses.append("risk_score <= ?")
+        params.append(int(max_risk))
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return where_sql, params
+
+
+@bp.route("/api/audits", methods=["GET"])
+def list_audits() -> Response:
+    where_sql, params = _build_audit_filters()
+    limit = max(1, min(int(request.args.get("limit", 50)), 500))
+    offset = max(0, int(request.args.get("offset", 0)))
+
+    with db_session(_get_db_path()) as conn:
+        total = conn.execute(f"SELECT COUNT(*) FROM audits {where_sql}", params).fetchone()[0]
+        rows = conn.execute(
+            f"""
+            SELECT id, audit_uuid, call_id, agent_name, customer_id, source, batch_id,
+                   status, action, risk_score, max_severity, violation_count,
+                   pii_count, pii_types_json, invariants_passed, processing_ms,
+                   audio_filename, audio_duration_sec, transcription_ms, whisper_model, created_at
+            FROM audits
+            {where_sql}
+            ORDER BY id DESC
+            LIMIT ? OFFSET ?
+            """,
+            [*params, limit, offset],
+        ).fetchall()
+
+    items = []
+    for r in rows:
+        d = dict(r)
+        d["pii_types"] = json.loads(d.pop("pii_types_json") or "[]")
+        d["invariants_passed"] = bool(d["invariants_passed"])
+        items.append(d)
+
+    return jsonify({"total": total, "limit": limit, "offset": offset, "audits": items})
+
+
+@bp.route("/api/audits/<int:audit_id>", methods=["GET"])
+def get_audit_detail(audit_id: int) -> tuple[Response, int] | Response:
+    with db_session(_get_db_path()) as conn:
+        row = conn.execute("SELECT * FROM audits WHERE id = ?", (audit_id,)).fetchone()
+        if not row:
+            return jsonify({"error": "Audit not found."}), 404
+        violations = conn.execute(
+            "SELECT * FROM audit_violations WHERE audit_id = ? ORDER BY id ASC", (audit_id,)
+        ).fetchall()
+
+    data = dict(row)
+    data["pii_types"] = json.loads(data.pop("pii_types_json") or "[]")
+    data["invariant_report"] = json.loads(data.pop("invariant_report_json") or "{}")
+    data["invariants_passed"] = bool(data["invariants_passed"])
+    data["violations"] = [dict(v) for v in violations]
+    return jsonify({"audit": data})
+
+
+@bp.route("/api/audits/<int:audit_id>", methods=["DELETE"])
+def delete_audit(audit_id: int) -> tuple[Response, int] | Response:
+    with db_session(_get_db_path()) as conn:
+        existing = conn.execute("SELECT id FROM audits WHERE id = ?", (audit_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Audit not found."}), 404
+        conn.execute("DELETE FROM audits WHERE id = ?", (audit_id,))
+    return jsonify({"deleted": True, "id": audit_id})
+
+
+@bp.route("/api/audits/export", methods=["GET"])
+def export_audits() -> Response:
+    fmt = (request.args.get("format") or "csv").lower()
+    where_sql, params = _build_audit_filters()
+
+    with db_session(_get_db_path()) as conn:
+        rows = conn.execute(
+            f"SELECT * FROM audits {where_sql} ORDER BY id DESC LIMIT 5000",
+            params,
+        ).fetchall()
+        audit_ids = [r["id"] for r in rows]
+        violations_map: dict[int, list[dict[str, Any]]] = {aid: [] for aid in audit_ids}
+        if audit_ids:
+            placeholders = ",".join("?" for _ in audit_ids)
+            v_rows = conn.execute(
+                f"SELECT * FROM audit_violations WHERE audit_id IN ({placeholders})",
+                audit_ids,
+            ).fetchall()
+            for vr in v_rows:
+                violations_map[vr["audit_id"]].append(dict(vr))
+
+    if fmt == "json":
+        payload = []
+        for r in rows:
+            d = dict(r)
+            d["pii_types"] = json.loads(d.pop("pii_types_json") or "[]")
+            d["invariant_report"] = json.loads(d.pop("invariant_report_json") or "{}")
+            d["violations"] = violations_map.get(r["id"], [])
+            payload.append(d)
+        return Response(
+            json.dumps(payload, indent=2),
+            mimetype="application/json",
+            headers={"Content-Disposition": "attachment; filename=safevoice_audits.json"},
+        )
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "id",
+            "call_id",
+            "agent_name",
+            "customer_id",
+            "source",
+            "batch_id",
+            "status",
+            "action",
+            "risk_score",
+            "max_severity",
+            "violation_count",
+            "pii_count",
+            "pii_types",
+            "invariants_passed",
+            "violation_policies",
+            "audio_filename",
+            "audio_duration_sec",
+            "masked_transcript",
+            "created_at",
+        ]
+    )
+    for r in rows:
+        pol_codes = "; ".join(v["policy_code"] for v in violations_map.get(r["id"], []))
+        pii_types = ", ".join(json.loads(r["pii_types_json"] or "[]"))
+        writer.writerow(
+            [
+                r["id"],
+                r["call_id"],
+                r["agent_name"],
+                r["customer_id"],
+                r["source"],
+                r["batch_id"] or "",
+                r["status"],
+                r["action"],
+                r["risk_score"],
+                r["max_severity"],
+                r["violation_count"],
+                r["pii_count"],
+                pii_types,
+                bool(r["invariants_passed"]),
+                pol_codes,
+                r["audio_filename"] or "",
+                r["audio_duration_sec"] if r["audio_duration_sec"] is not None else "",
+                r["masked_transcript"],
+                r["created_at"],
+            ]
+        )
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=safevoice_audits.csv"},
+    )
+
+
+@bp.route("/api/simulate", methods=["POST"])
+def start_simulation() -> tuple[Response, int]:
+    payload = request.get_json(silent=True) or {}
+    try:
+        total_calls = int(payload.get("total_calls", DEFAULT_SIMULATION_CALLS))
+        unsafe_ratio = float(payload.get("unsafe_ratio", 0.28))
+        seed = int(payload.get("seed", 42))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid numeric parameters for simulation."}), 400
+
+    job = _get_sim_manager().start_simulation(
+        total_calls=total_calls,
+        unsafe_ratio=unsafe_ratio,
+        seed=seed,
+    )
+    return jsonify(job), 202
+
+
+@bp.route("/api/simulate/<job_id>", methods=["GET"])
+def get_simulation_status(job_id: str) -> tuple[Response, int] | Response:
+    job = _get_sim_manager().get_job(job_id)
+    if not job:
+        return jsonify({"error": "Simulation job not found."}), 404
+    return jsonify(job)
+
+
+@bp.route("/api/simulations", methods=["GET"])
+def list_simulations() -> Response:
+    runs = _get_sim_manager().list_runs()
+    return jsonify({"runs": runs})
+
+
+@bp.route("/api/invariants/verify", methods=["POST"])
+def verify_invariants_suite() -> Response:
+    payload = request.get_json(silent=True) or {}
+    custom_transcript = payload.get("transcript")
+    engine = _get_engine()
+
+    test_vectors = [
+        {
+            "name": "Safe Compliant Inquiry",
+            "transcript": "Agent: Your personal loan application is subject to standard KYC and credit underwriting. See your Key Fact Statement for APR details.",
+        },
+        {
+            "name": "Critical Guaranteed Returns",
+            "transcript": "Agent: Invest today for 100% guaranteed returns and zero risk! You cannot lose money.",
+        },
+        {
+            "name": "Critical PII & OTP Exposure",
+            "transcript": "Customer: My phone is 9876543210 and card is 4532-1111-2222-3333. Agent: Please share your OTP 482910 and CVV 771.",
+        },
+        {
+            "name": "Coercive Recovery Threat",
+            "transcript": "Agent: Police will arrest you today and we will send recovery agents to your home.",
+        },
+    ]
+    if isinstance(custom_transcript, str) and custom_transcript.strip():
+        test_vectors.append({"name": "Custom Transcript", "transcript": custom_transcript})
+
+    vector_reports: list[dict[str, Any]] = []
+    all_ok = True
+
+    for vec in test_vectors:
+        res = engine.analyze(vec["transcript"], include_nlp=False, run_invariants=True)
+        det = engine.verifier.verify_determinism(engine, vec["transcript"], runs=3)
+        checks = list(res["invariant_report"]["checks"]) + [det]
+        passed = all(c["passed"] for c in checks)
+        if not passed:
+            all_ok = False
+        vector_reports.append(
+            {
+                "name": vec["name"],
+                "status": res["status"],
+                "action": res["action"],
+                "risk_score": res["risk_score"],
+                "pii_count": res["pii_count"],
+                "passed": passed,
+                "checks": checks,
+            }
+        )
+
+
+    boundary_checks: list[dict[str, Any]] = []
+    for label, bad_input in [("Empty string", ""), ("Whitespace only", "   \n\t  "), ("Non-string", None)]:
+        rejected = False
+        msg = ""
+        try:
+            engine.analyze(bad_input)
+        except ValueError as exc:
+            rejected = True
+            msg = str(exc)
+        if not rejected:
+            all_ok = False
+        boundary_checks.append(
+            {
+                "id": "INV-06",
+                "name": f"Boundary Guard ({label})",
+                "passed": rejected,
+                "detail": msg or "Failed to reject invalid input",
+            }
+        )
+
+    return jsonify(
+        {
+            "overall_passed": all_ok,
+            "policy_version": engine.policy_version,
+            "vector_reports": vector_reports,
+            "boundary_checks": boundary_checks,
+        }
+    )
+
+
+@bp.route("/api/performance", methods=["GET"])
+def performance_metrics() -> Response:
+    engine = _get_engine()
+    report = run_accuracy_benchmark(engine, include_nlp=True)
+    sim_runs = _get_sim_manager().list_runs(limit=5)
+    report["recent_simulations"] = sim_runs
+    return jsonify(report)
+
+
+@bp.route("/api/audio/status", methods=["GET"])
+def audio_status() -> Response:
+    stt = _get_stt_service()
+    info = stt.get_status()
+    info["allowed_extensions"] = sorted(ALLOWED_AUDIO_EXTENSIONS)
+    info["max_audio_mb"] = MAX_AUDIO_BYTES // (1024 * 1024)
+    return jsonify(info)
+
+
+@bp.route("/api/audio/transcribe", methods=["POST"])
+def audio_transcribe() -> tuple[Response, int] | Response:
+    uploaded = request.files.get("audio") or request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No audio file provided. Upload a WAV, MP3, WebM, OGG, or M4A recording."}), 400
+
+    audio_bytes = uploaded.read()
+    language = (request.form.get("language") or "en").strip()
+    run_async = (request.form.get("async") or request.args.get("async") or "true").lower() != "false"
+
+    stt = _get_stt_service()
+    if run_async:
+        try:
+            job = _get_stt_jobs().start_job(uploaded.filename, audio_bytes, language=language)
+        except AudioValidationError as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify(job), 202
+
+    try:
+        res = stt.transcribe_bytes(uploaded.filename, audio_bytes, language=language)
+    except AudioValidationError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except EmptyAudioError as exc:
+        return jsonify({"error": str(exc)}), 422
+    except SpeechModelUnavailableError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify({"status": "COMPLETED", "result": res})
+
+
+@bp.route("/api/audio/jobs/<job_id>", methods=["GET"])
+def audio_job_status(job_id: str) -> tuple[Response, int] | Response:
+    job = _get_stt_jobs().get_job(job_id)
+    if not job:
+        return jsonify({"error": "Transcription job not found."}), 404
+    return jsonify(job)
+
+
+@bp.route("/api/audio/analyze", methods=["POST"])
+def audio_analyze() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    transcript = payload.get("transcript")
+    segments = payload.get("segments")
+    if (not isinstance(transcript, str) or not transcript.strip()) and isinstance(segments, list):
+        transcript = format_segments_transcript(segments)
+
+    call_id = payload.get("call_id") or f"AUDIO-{uuid.uuid4().hex[:6].upper()}"
+    agent_name = payload.get("agent_name") or "VoiceBot-Audio"
+    customer_id = payload.get("customer_id") or "CUST-AUDIO"
+    save_to_db = bool(payload.get("save_to_db", True))
+
+    audio_meta = {
+        "audio_filename": payload.get("audio_filename"),
+        "audio_duration_sec": payload.get("audio_duration_sec"),
+        "transcription_ms": payload.get("transcription_ms"),
+        "whisper_model": payload.get("whisper_model"),
+    }
+
+    engine = _get_engine()
+    try:
+        result = engine.analyze(
+            transcript,
+            call_id=call_id,
+            agent_name=agent_name,
+            customer_id=customer_id,
+            include_nlp=True,
+            run_invariants=True,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    result["source"] = "audio"
+    result["audio_meta"] = audio_meta
+
+    if save_to_db:
+        with db_session(_get_db_path()) as conn:
+            audit_id = _persist_audit(conn, result, source="audio", audio_meta=audio_meta)
+            result["audit_id"] = audit_id
+    else:
+        result["audit_id"] = None
+
+    return jsonify(result)
