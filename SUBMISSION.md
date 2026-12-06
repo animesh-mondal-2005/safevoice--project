@@ -2,9 +2,9 @@
 
 **Submission Header:** Problem Statement 4 — SafeVoice AI: Autonomous Voice Agent Safety & Invariant Verification  
 **Candidate Name:** Animesh Mondal  
-**Institution & Roll Identifier:** [VIT Chennai | 23BCE5055]  
-**GitHub Repository Link:**   
-**Target Commit Hash:** [Exact 7-to-40 Character Commit SHA]  
+**Institution & Roll Identifier:** VIT Chennai | 23BCE5055  
+**GitHub Repository Link:** https://github.com/animesh-mondal-2005/safevoice--project  
+**Target Commit Hash:** `4f46468` (implementation) / `main`  
 
 ---
 
@@ -42,7 +42,7 @@ The dark-navy Bootstrap 5 + Chart.js dashboard (`templates/index.html`, `static/
 ## 5. Invariants, Concurrency & Edge Conditions
 - **Invariants (`invariants.py`):** `INV-01` Bounded risk $0 \le R \le 100$; `INV-02` Critical blocking (`CRITICAL` $\Rightarrow$ `UNSAFE / BLOCKED`); `INV-03` Zero unmasked PII in `masked_transcript`; `INV-04` Status/action/count consistency; `INV-05` Deterministic outputs; `INV-06` Rejection of empty, whitespace, non-string, and $>50\text{k}$-char inputs.
 - **Concurrency:** `SafetyEngine` protects dynamic policy reloads with `threading.RLock`; `SimulationManager` and `TranscriptionJobManager` isolate background jobs in daemon threads with lock-protected progress snapshots.
-- **Edge Cases Tested:** Silent WAVs (`422`), unsupported/empty uploads (`400`), unavailable Whisper fallback (`503` while Text/CSV remain `200`), negation warnings (*"never share your OTP"*), and customer vs. agent scoping (`28/28` Pytest pass).
+- **Edge Cases Tested:** Silent WAVs (`422`), unsupported/empty uploads (`400`), unavailable Whisper fallback (`503` while Text/CSV remain `200`), negation warnings (*"never share your OTP"*), and customer vs. agent scoping (`29/29` Pytest pass).
 
 ---
 

@@ -50,6 +50,8 @@ Run the entire solution end-to-end on sample evaluation data (local `faster-whis
 
 ```text
 ├── app.py                        # Flask app factory & Waitress production server entry point
+├── run_e2e.py                    # One-command E2E evaluation routine (STT, CSV, benchmark, invariants)
+├── Makefile                      # Convenience targets (run, test, serve, docker)
 ├── requirements.txt              # Pinned Python dependencies
 ├── pytest.ini                    # Pytest configuration
 ├── Dockerfile                    # Container build definition
@@ -77,7 +79,8 @@ Run the entire solution end-to-end on sample evaluation data (local `faster-whis
 │   └── index.html                # Dark-navy Bootstrap 5 + Chart.js enterprise UI
 ├── static/
 │   ├── css/styles.css            # Enterprise dark-navy theme
-│   └── js/app.js                 # Interactive SPA controller & polling engine
+│   ├── js/app.js                 # Interactive SPA controller & polling engine
+│   └── js/scene3d.js             # Lightweight 3D hero visualization
 └── tests/
     ├── conftest.py
     ├── test_pii_detector.py
